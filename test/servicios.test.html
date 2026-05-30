@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testing Frontend — Módulo Servicios</title>
+
+    <!-- Cargar axios desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00e5ff;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(0, 229, 255, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* ── CRUD Form ────────────────────────────────── */
+        .crud-section {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .crud-section h2 {
+            color: #76ff03;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .form-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            padding: 12px 15px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #00e5ff;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+
+        input::placeholder { color: #777; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-create { background: #00e676; color: #000; }
+        .btn-create:hover { background: #69f0ae; box-shadow: 0 0 15px rgba(0,230,118,0.4); }
+
+        .btn-read { background: #2196f3; color: #fff; }
+        .btn-read:hover { background: #64b5f6; box-shadow: 0 0 15px rgba(33,150,243,0.4); }
+
+        .btn-update { background: #ff9800; color: #000; }
+        .btn-update:hover { background: #ffb74d; box-shadow: 0 0 15px rgba(255,152,0,0.4); }
+
+        .btn-delete { background: #f44336; color: #fff; }
+        .btn-delete:hover { background: #e57373; box-shadow: 0 0 15px rgba(244,67,54,0.4); }
+
+        .btn-search { background: #9c27b0; color: #fff; }
+        .btn-search:hover { background: #ba68c8; box-shadow: 0 0 15px rgba(156,39,176,0.4); }
+
+        .btn-clear { background: #607d8b; color: #fff; }
+        .btn-clear:hover { background: #90a4ae; }
+
+        .btn-test { background: linear-gradient(135deg, #ff6f00, #ff3d00); color: #fff; font-size: 1rem; padding: 12px 30px; }
+        .btn-test:hover { box-shadow: 0 0 25px rgba(255,61,0,0.5); transform: translateY(-2px); }
+
+        /* ── Data Table ───────────────────────────────── */
+        #servicioslist {
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: rgba(0, 229, 255, 0.15);
+            color: #00e5ff;
+            padding: 14px 12px;
+            text-align: left;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+
+        tr:hover { background: rgba(255,255,255,0.05); }
+
+        /* ── Test Results ─────────────────────────────── */
+        .test-section {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .test-section h2 {
+            color: #ff9800;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        #test-results {
+            margin-top: 15px;
+        }
+
+        .test-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .test-pass {
+            background: rgba(0, 230, 118, 0.1);
+            border-left: 4px solid #00e676;
+        }
+
+        .test-fail {
+            background: rgba(244, 67, 54, 0.1);
+            border-left: 4px solid #f44336;
+        }
+
+        .test-running {
+            background: rgba(255, 152, 0, 0.1);
+            border-left: 4px solid #ff9800;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .test-icon { font-size: 1.4rem; }
+
+        .test-summary {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        /* ── Log Console ──────────────────────────────── */
+        .log-section {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .log-section h3 {
+            color: #58a6ff;
+            margin-bottom: 10px;
+        }
+
+        #log-console {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #c9d1d9;
+            max-height: 300px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .log-info { color: #58a6ff; }
+        .log-success { color: #3fb950; }
+        .log-error { color: #f85149; }
+        .log-warn { color: #d29922; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧪 Testing Frontend — Módulo Servicios</h1>
+    <p class="subtitle">Pruebas CRUD contra el backend Spring Boot (localhost:8080/servicios)</p>
+
+    <!-- ── SECCIÓN CRUD MANUAL ──────────────────────── -->
+    <div class="crud-section">
+        <h2>📝 CRUD Manual — Gestión de Servicios</h2>
+
+        <div class="form-group">
+            <input type="text" id="idServicio" placeholder="ID Servicio (auto en crear)">
+            <input type="text" id="nombre" placeholder="Nombre (ej: Mantenimiento)">
+            <input type="text" id="descripcion" placeholder="Descripción">
+            <input type="number" id="precioBase" placeholder="Precio Base (ej: 130000)">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-create" onclick="crearServicio()">➕ Agregar</button>
+            <button class="btn-read" onclick="getServicios()">📋 Consultar Todo</button>
+            <button class="btn-search" onclick="buscarServicio(document.getElementById('idServicio').value)">🔍 Buscar</button>
+            <button class="btn-update" onclick="modificarServicio(document.getElementById('idServicio').value)">✏️ Modificar</button>
+            <button class="btn-delete" onclick="eliminarServicio(document.getElementById('idServicio').value)">🗑️ Eliminar</button>
+            <button class="btn-clear" onclick="limpiarCampos()">🧹 Limpiar</button>
+        </div>
+
+        <div id="servicioslist"></div>
+    </div>
+
+    <!-- ── CONSOLA DE LOG ───────────────────────────── -->
+    <div class="log-section">
+        <h3>📟 Consola de Log</h3>
+        <div id="log-console"></div>
+    </div>
+</div>
+
+
+<script>
+    // ============================================================
+    // CONFIGURACIÓN — endPoint del API
+    // ============================================================
+    const api = "http://localhost:8080/servicios";
+
+    // ============================================================
+    // UTILIDADES
+    // ============================================================
+    function limpiarCampos() {
+        document.getElementById("idServicio").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("descripcion").value = "";
+        document.getElementById("precioBase").value = "";
+    }
+
+    function log(mensaje, tipo = "info") {
+        const consola = document.getElementById("log-console");
+        const hora = new Date().toLocaleTimeString();
+        consola.innerHTML += `<div class="log-${tipo}">[${hora}] ${mensaje}</div>`;
+        consola.scrollTop = consola.scrollHeight;
+    }
+
+    // ============================================================
+    // CRUD — FUNCIONES CONECTADAS AL BACKEND
+    // ============================================================
+
+    // ── CREAR (POST) ───────────────────────────────────────────
+    function crearServicio() {
+        const nombre = document.getElementById("nombre").value;
+        const descripcion = document.getElementById("descripcion").value;
+        const precioBase = document.getElementById("precioBase").value;
+
+        log("Enviando POST /servicios ...", "info");
+
+        // endPoint del API para crear servicio
+        axios.post(api, { nombre, descripcion, precioBase })
+            .then((response) => {
+                log("✅ Servicio creado correctamente: " + JSON.stringify(response.data), "success");
+                getServicios();
+                limpiarCampos();
+            })
+            .catch(error => {
+                log("❌ Error al crear servicio: " + error.message, "error");
+                console.error("Error al agregar servicio:", error);
+            });
+    }
+
+    // ── CONSULTAR TODO (GET) ───────────────────────────────────
+    function getServicios() {
+        log("Enviando GET /servicios ...", "info");
+
+        // endPoint del API para consulta general
+        axios.get(api)
+            .then(response => {
+                log("✅ Servicios obtenidos: " + response.data.length + " registros", "success");
+
+                const list = document.getElementById("servicioslist");
+                list.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th>Precio Base</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>`;
+
+                const body = document.getElementById("table-body");
+                response.data.forEach(servicio => {
+                    body.innerHTML += `
+                        <tr>
+                            <td>${servicio.idServicio}</td>
+                            <td>${servicio.nombre}</td>
+                            <td>${servicio.descripcion || '-'}</td>
+                            <td>$${servicio.precioBase || 0}</td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => {
+                log("❌ Error al consultar servicios: " + error.message, "error");
+                console.error("Error al obtener servicios:", error);
+            });
+    }
+
+    // ── BUSCAR POR ID (GET /{id}) ──────────────────────────────
+    function buscarServicio(idServicio) {
+        if (!idServicio) { alert("Ingresa un ID para buscar"); return; }
+
+        log("Enviando GET /servicios/" + idServicio + " ...", "info");
+
+        // endPoint del API para buscar servicio por ID
+        axios.get(`${api}/${idServicio}`)
+            .then(response => {
+                log("✅ Servicio encontrado: " + JSON.stringify(response.data), "success");
+                document.getElementById("nombre").value = response.data.nombre;
+                document.getElementById("descripcion").value = response.data.descripcion || "";
+                document.getElementById("precioBase").value = response.data.precioBase || "";
+            })
+            .catch(error => {
+                log("❌ Servicio no encontrado (ID: " + idServicio + ")", "error");
+                alert("Servicio no registrado");
+            });
+    }
+
+    // ── MODIFICAR (PUT /{id}) ──────────────────────────────────
+    function modificarServicio(idServicio) {
+        if (!idServicio) { alert("Ingresa un ID para modificar"); return; }
+
+        const nombre = document.getElementById("nombre").value;
+        const descripcion = document.getElementById("descripcion").value;
+        const precioBase = document.getElementById("precioBase").value;
+
+        log("Enviando PUT /servicios/" + idServicio + " ...", "info");
+
+        // endPoint del API para modificar servicio
+        axios.put(`${api}/${idServicio}`, { idServicio, nombre, descripcion, precioBase })
+            .then(() => {
+                log("✅ Servicio modificado correctamente", "success");
+                getServicios();
+                limpiarCampos();
+            })
+            .catch(error => {
+                log("❌ Error al modificar servicio: " + error.message, "error");
+                console.error("Error al modificar servicio:", error);
+            });
+    }
+
+    // ── ELIMINAR (DELETE /{id}) ────────────────────────────────
+    function eliminarServicio(idServicio) {
+        if (!idServicio) { alert("Ingresa un ID para eliminar"); return; }
+
+        if (confirm("¿Estás seguro de que quieres eliminar este servicio?")) {
+            log("Enviando DELETE /servicios/" + idServicio + " ...", "info");
+
+            // endPoint del API para eliminar servicio
+            axios.delete(`${api}/${idServicio}`)
+                .then(() => {
+                    log("✅ Servicio eliminado correctamente", "success");
+                    getServicios();
+                    limpiarCampos();
+                })
+                .catch(error => {
+                    log("❌ Error al eliminar servicio: " + error.message, "error");
+                    console.error("Error al eliminar servicio:", error);
+                });
+        }
+    }
+
+
+    // ── Cargar servicios al iniciar ────────────────────────────
+    window.onload = function() {
+        log("Página de testing cargada", "info");
+        log("API endpoint: " + api, "info");
+        getServicios();
+    };
+</script>
+
+</body>
+</html>
